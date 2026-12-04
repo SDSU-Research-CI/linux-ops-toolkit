@@ -1,6 +1,6 @@
 # linux-ops-toolkit
 
-Read-only helper scripts for the SDSU College of Science Linux, networking and VPN access duties. They are meant for the systems administrators who maintain these machines. Nothing in this repo changes a machine: every script only reports. Values such as the domain, login groups and gateway are detected, not hardcoded.
+Read-only helper scripts for the SDSU College of Science Linux, networking and VPN access duties. They are meant for the systems administrators who maintain these machines. Scripts only report and do not change a machine, with one exception: `cve-2026-98232-check-and-patch.sh --patch`. Values such as the domain, login groups and gateway are detected, not hardcoded.
 
 Related repositories:
 - [linux-hardening-toolkit](https://github.com/SDSU-Research-CI/linux-hardening-toolkit): hardening launcher used in the workstation guide.
@@ -14,6 +14,7 @@ Related repositories:
 | `scripts/troubleshooting/ad-login-check.sh [user]` | An AD user cannot log in. Reads `realm list`, checks the permitted groups, the user's groups, sshusers and sudo rights. Run with `sudo` for the full report. |
 | `patch-check.sh` (runs `scripts/patching/pre-patch-check.sh`) | Before patching: `bash patch-check.sh`. Runs `apt update`, checks for connected users, long jobs, GPU jobs, disk space, held packages and pending reboots, then gives a verdict and a note for the ticket. |
 | `after-patch-check.sh` (runs `scripts/patching/post-patch-check.sh`) | After `sudo apt upgrade` and `sudo reboot`: `bash after-patch-check.sh`. Confirms the reboot, kernel, installed package count and services, and gives a note for the ticket. |
+| `cve-check.sh` (runs `scripts/patching/cve-2026-98232-check-and-patch.sh`) | CVE-2026-98232 (usb2shell). `bash cve-check.sh` only reports and prints a ticket note. `sudo bash cve-check.sh --patch` **changes the machine**: it updates the kernel and reboots only after owner approval. Run `patch-check.sh` first. After the reboot, `sudo bash cve-check.sh --verify` prints the closing note. |
 | `scripts/ad/ad-ou-report.sh [--group NAME]` | After a realm join. Shows which OU the computer object landed in and, with `--group`, who is in an AD access group. Needs `krb5-user` and `ldap-utils`, and campus network or VPN. |
 
 `scripts/lib-common.sh` holds the shared helpers. Keep it next to the other script folders.
@@ -59,9 +60,11 @@ bash health-check.sh --save
 
 Read each `[FAIL]` and `[WARN]`, starting at the top. `--save` keeps a copy in your home folder that you can attach to the ServiceNow ticket. For an AD user who cannot log in, continue with `scripts/troubleshooting/ad-login-check.sh USERNAME`.
 
+The CVE script has been tested only with simulated versions, not with a real patch and reboot. Try it on a non-critical server first. Fixed versions come from the [Ubuntu CVE page](https://ubuntu.com/security/CVE-2026-98232), checked 2026-12-04.
+
 ## Exit codes
 
-All check scripts use the same convention: `0` all good, `1` warnings to review, `2` failures or blockers.
+All check scripts except the CVE script use the same convention: `0` all good, `1` warnings to review, `2` failures or blockers.
 
 ## Patching rule of thumb
 
